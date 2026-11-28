@@ -4,7 +4,7 @@ Intégration personnalisée (HACS) pour les centrales **Galaxy Dimension (GD48, 
 module Ethernet. Elle reçoit en local les messages **SIA DC-03** (blocs binaires, comme sur la liaison série)
 envoyés par le module, les acquitte, et crée des entités. Aucun cloud Honeywell.
 
-> Version 0.1.0 : **lecture seule** (état, alarmes, zones). Armer/désarmer viendra dans une seconde étape.
+> Version 0.3.0 : **lecture seule** (état, alarmes, zones). Armer/désarmer viendra dans une seconde étape.
 
 ## Pourquoi pas l'intégration « SIA » de Home Assistant ?
 Le module Galaxy parle le SIA classique par blocs (trame `F#010357`…), pas le SIA-DCS/DC-09 attendu par HA :
