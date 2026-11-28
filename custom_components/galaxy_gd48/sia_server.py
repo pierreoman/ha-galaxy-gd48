@@ -161,6 +161,7 @@ class GalaxySiaServer:
         self._alt_ack = alt_ack
         self._server: asyncio.AbstractServer | None = None
         self._writers: set[asyncio.StreamWriter] = set()
+        self.last_peer_ip: str | None = None
 
     async def start(self) -> None:
         self._server = await asyncio.start_server(self._handle, self._host, self._port)
@@ -183,6 +184,8 @@ class GalaxySiaServer:
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         peer = writer.get_extra_info("peername")
         _LOGGER.debug("Connexion SIA depuis %s", peer)
+        if peer:
+            self.last_peer_ip = peer[0]
         self._writers.add(writer)
         session = _Session()
         try:

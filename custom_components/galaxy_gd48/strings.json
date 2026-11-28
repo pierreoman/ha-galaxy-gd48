@@ -15,5 +15,19 @@
     "abort": {
       "already_configured": "Ce port est déjà configuré."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Supervision et commandes",
+        "description": "Les commandes sont expérimentales. Le code est stocké uniquement dans Home Assistant.",
+        "data": {
+          "comm_timeout_min": "Délai (min) sans message avant « Communication » = défaut (test cyclique + marge)",
+          "module_host": "IP du module Ethernet (vide = IP vue en réception)",
+          "cmd_port": "Port de commande du module",
+          "cmd_code": "Code (accès à distance / utilisateur)"
+        }
+      }
+    }
   }
 }

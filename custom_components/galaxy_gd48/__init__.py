@@ -11,7 +11,7 @@ from .const import DOMAIN
 from .hub import GalaxyHub
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = ["alarm_control_panel", "binary_sensor", "sensor"]
+PLATFORMS = ["binary_sensor", "button", "sensor"]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -21,6 +21,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except OSError as err:
         raise ConfigEntryNotReady(f"Impossible d'ouvrir le port SIA : {err}") from err
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = hub
+    entry.async_on_unload(entry.add_update_listener(_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -31,3 +32,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hub: GalaxyHub = hass.data[DOMAIN].pop(entry.entry_id)
         await hub.async_stop()
     return unloaded
+
+
+async def _options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    hass.data[DOMAIN][entry.entry_id].refresh()

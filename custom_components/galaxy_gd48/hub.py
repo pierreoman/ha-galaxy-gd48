@@ -5,13 +5,13 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any
 
-from homeassistant.components.alarm_control_panel import AlarmControlPanelState
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import (
-    ARMED_PARTIAL_CODES, ARMED_TOTAL_CODES, CONF_ACCOUNT, CONF_ALT_ACK, CONF_PORT, CONNECTIVITY_TIMEOUT_HOURS,
+    ARMED_PARTIAL_CODES, ARMED_TOTAL_CODES, CONF_ACCOUNT, CONF_ALT_ACK, CONF_COMM_TIMEOUT, CONF_PORT,
+    DEFAULT_COMM_TIMEOUT_MIN, STATE_INTRUSION, STATE_OFF, STATE_PARTIAL, STATE_TOTAL,
     DISARMED_CODES, DOMAIN, EVENT_GALAXY, EVENT_GALAXY_TEXT, FR_NAMES, INTRUSION_OFF, INTRUSION_ON,
 )
 from .sia_codes import SIA_EVENT_CODES
@@ -34,7 +34,7 @@ class GalaxyHub:
         )
         self.last_event: dict[str, Any] | None = None
         self.last_seen: datetime | None = None
-        self.arm_state: AlarmControlPanelState | None = None
+        self.arm_state: str | None = None
         self.intrusion: bool = False
         self.intrusion_info: dict[str, Any] = {}
 
@@ -43,18 +43,27 @@ class GalaxyHub:
         return f"{DOMAIN}_{self.entry.entry_id}_update"
 
     @property
-    def panel_state(self) -> AlarmControlPanelState | None:
-        return AlarmControlPanelState.TRIGGERED if self.intrusion else self.arm_state
+    def panel_state(self) -> str | None:
+        return STATE_INTRUSION if self.intrusion else self.arm_state
+
+    @property
+    def options(self) -> dict:
+        return {**self.entry.data, **self.entry.options}
 
     @property
     def connected(self) -> bool:
-        return self.last_seen is not None and datetime.now() - self.last_seen < timedelta(hours=CONNECTIVITY_TIMEOUT_HOURS)
+        return self.last_seen is not None and datetime.now() - self.last_seen < timedelta(
+            minutes=self.options.get(CONF_COMM_TIMEOUT, DEFAULT_COMM_TIMEOUT_MIN)
+        )
 
     async def async_start(self) -> None:
         await self.server.start()
 
     async def async_stop(self) -> None:
         await self.server.stop()
+
+    def refresh(self) -> None:
+        async_dispatcher_send(self.hass, self.signal)
 
     def _accepted(self, account: str) -> bool:
         return not self.account_filter or account == self.account_filter
@@ -85,11 +94,11 @@ class GalaxyHub:
         self.last_event = data
 
         if event.code in ARMED_TOTAL_CODES:
-            self.arm_state = AlarmControlPanelState.ARMED_AWAY
+            self.arm_state = STATE_TOTAL
         elif event.code in ARMED_PARTIAL_CODES:
-            self.arm_state = AlarmControlPanelState.ARMED_HOME
+            self.arm_state = STATE_PARTIAL
         elif event.code in DISARMED_CODES:
-            self.arm_state = AlarmControlPanelState.DISARMED
+            self.arm_state = STATE_OFF
 
         if event.code in INTRUSION_ON:
             self.intrusion = True

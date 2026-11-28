@@ -5,13 +5,20 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 
+from homeassistant.config_entries import OptionsFlow
+
 from .const import (
-    CONF_ACCOUNT, CONF_ALT_ACK, CONF_PORT, DEFAULT_PORT, DOMAIN,
+    CONF_ACCOUNT, CONF_ALT_ACK, CONF_CMD_CODE, CONF_CMD_PORT, CONF_COMM_TIMEOUT, CONF_MODULE_HOST,
+    DEFAULT_CMD_PORT, DEFAULT_COMM_TIMEOUT_MIN, DEFAULT_PORT, DOMAIN,
 )
 
 
 class GalaxyConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    def async_get_options_flow(config_entry):
+        return GalaxyOptionsFlow()
 
     async def async_step_user(self, user_input: dict | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -28,3 +35,25 @@ class GalaxyConfigFlow(ConfigFlow, domain=DOMAIN):
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+
+
+class GalaxyOptionsFlow(OptionsFlow):
+    """Commandes (expérimental) et supervision. Le code n'est stocké que dans HA."""
+
+    async def async_step_init(self, user_input: dict | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        cur = {**self.config_entry.data, **self.config_entry.options}
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_COMM_TIMEOUT, default=cur.get(CONF_COMM_TIMEOUT, DEFAULT_COMM_TIMEOUT_MIN)): vol.All(
+                    int, vol.Range(min=5, max=1440)
+                ),
+                vol.Optional(CONF_MODULE_HOST, default=cur.get(CONF_MODULE_HOST, "")): str,
+                vol.Required(CONF_CMD_PORT, default=cur.get(CONF_CMD_PORT, DEFAULT_CMD_PORT)): vol.All(
+                    int, vol.Range(min=1, max=65535)
+                ),
+                vol.Optional(CONF_CMD_CODE, default=cur.get(CONF_CMD_CODE, "")): str,
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

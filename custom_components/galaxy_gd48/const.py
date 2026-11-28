@@ -8,7 +8,19 @@ CONF_ALT_ACK = "alt_ack"
 DEFAULT_PORT = 10000
 
 EVENT_GALAXY = f"{DOMAIN}_event"
-CONNECTIVITY_TIMEOUT_HOURS = 26  # test cyclique toutes les 24 h
+CONF_MODULE_HOST = "module_host"
+CONF_CMD_PORT = "cmd_port"
+CONF_CMD_CODE = "cmd_code"
+CONF_COMM_TIMEOUT = "comm_timeout_min"
+DEFAULT_CMD_PORT = 10001
+DEFAULT_COMM_TIMEOUT_MIN = 90  # test cyclique réglé à 60 min dans RSS
+
+# États de la centrale affichés dans HA
+STATE_OFF = "Arrêt"
+STATE_TOTAL = "Totale"
+STATE_PARTIAL = "Partielle"
+STATE_INTRUSION = "Intrusion"
+STATES = [STATE_OFF, STATE_TOTAL, STATE_PARTIAL, STATE_INTRUSION]
 
 # Codes observés sur la GD48 (clavier et clé ESP32) :
 #   MES totale -> CL   MES partielle -> CG   MHS -> OG (clavier) / OP (clé)   fin d'alarme -> OR
