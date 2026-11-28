@@ -22,10 +22,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     hub = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
-            GalaxyButton(hub, "totale", "MES Totale", "mdi:shield-lock", commander.ACTION_TOTAL),
+            GalaxyButton(hub, "totale", "MES Totale", "mdi:shield-lock", commander.ACTION_FORCE),
             GalaxyButton(hub, "partielle", "MES Partielle", "mdi:shield-half-full", commander.ACTION_PARTIAL),
             GalaxyButton(hub, "arret", "Arrêt", "mdi:shield-off", commander.ACTION_OFF),
             GalaxyButton(hub, "diag", "Test liaison commande (lecture)", "mdi:lan-connect", None),
+            GalaxyButton(hub, "zones", "Etat brut des zones (lecture)", "mdi:door-open", -1),
         ]
     )
 
@@ -37,7 +38,7 @@ class GalaxyButton(GalaxyEntity, ButtonEntity):
         self._attr_name = name
         self._attr_icon = icon
         self._attr_unique_id = f"{hub.entry.entry_id}_btn_{key}"
-        if action is None:
+        if action is None or action == -1:
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     async def async_press(self) -> None:
@@ -57,7 +58,14 @@ class GalaxyButton(GalaxyEntity, ButtonEntity):
                 _LOGGER.warning("Diagnostic état groupe %s -> %s : %s", g or "tous", "OK" if ok else "ÉCHEC", detail)
                 await asyncio.sleep(3)
             return
-        ok, detail = await commander.send_action(host, port, code, self._action, group)
+        if self._action == -1:
+            ok, detail = await commander.read_zones(host, port, code)
+            _LOGGER.warning("Diagnostic zones -> %s : %s", "OK" if ok else "ÉCHEC", detail)
+            return
+        if self._action == commander.ACTION_OFF:
+            ok, detail = await commander.stop_and_acknowledge(host, port, code, group)
+        else:
+            ok, detail = await commander.send_action(host, port, code, self._action, group)
         _LOGGER.warning("Commande %s (groupe %s) -> %s : %s", self._attr_name, group or "tous", "OK" if ok else "ÉCHEC", detail)
         if not ok:
             raise HomeAssistantError(f"{self._attr_name} : {detail}")

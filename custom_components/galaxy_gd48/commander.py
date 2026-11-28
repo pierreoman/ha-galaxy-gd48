@@ -11,13 +11,13 @@ import asyncio
 import logging
 
 from .sia_server import (
-    ACK_REQUEST, FC_CONFIGURATION, FC_CONTROL, FC_REMOTE_LOGIN, LENGTH_MASK, build_block, compute_parity,
+    ACK_REQUEST, FC_CONFIGURATION, FC_CONTROL, FC_EXTENDED, FC_REMOTE_LOGIN, LENGTH_MASK, build_block, compute_parity,
 )
 
 _LOGGER = logging.getLogger(__name__)
 TIMEOUT = 8
 
-ACTION_OFF, ACTION_TOTAL, ACTION_PARTIAL = 0, 1, 2
+ACTION_OFF, ACTION_TOTAL, ACTION_PARTIAL, ACTION_RESET, ACTION_ABORT, ACTION_FORCE = 0, 1, 2, 3, 4, 5
 
 
 async def _read_block(reader: asyncio.StreamReader) -> tuple[int, bytes]:
@@ -30,7 +30,7 @@ async def _read_block(reader: asyncio.StreamReader) -> tuple[int, bytes]:
     return fc, data
 
 
-async def _exchange(host: str, port: int, code: str, command: str) -> tuple[bool, str]:
+async def _exchange(host: str, port: int, code: str, command: str, fc_cmd: int = FC_CONTROL) -> tuple[bool, str]:
     """Ouvre une connexion, s'identifie et envoie une commande. Retourne (succès, détail)."""
     try:
         reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), TIMEOUT)
@@ -43,11 +43,11 @@ async def _exchange(host: str, port: int, code: str, command: str) -> tuple[bool
         fc, data = await _read_block(reader)
         if fc != FC_CONFIGURATION:
             return False, f"login refusé ou réponse inattendue (fc=0x{fc:02X})"
-        writer.write(build_block(FC_CONTROL, command.encode("ascii"), ack_request=True))
+        writer.write(build_block(fc_cmd, command.encode("ascii"), ack_request=True))
         await writer.drain()
         _LOGGER.debug("Commande TX : %s", command)
         fc, data = await _read_block(reader)
-        return True, f"réponse fc=0x{fc:02X} {data.decode('ascii', errors='replace')!r}"
+        return True, f"réponse fc=0x{fc:02X} {data.decode('ascii', errors='replace')!r} (hex: {data.hex(' ')})"
     except (OSError, asyncio.TimeoutError, asyncio.IncompleteReadError) as err:
         return False, f"échange interrompu ({type(err).__name__} {err})"
     finally:
@@ -147,3 +147,40 @@ async def raw_probe(host: str, port: int, code: str, variant: str = "A", account
         return " | ".join(out + [f"erreur {err}"])
     finally:
         writer.close()
+
+
+async def read_alarm(host: str, port: int, code: str) -> tuple[bool, str, bool]:
+    """Lecture seule : état d'alarme des groupes (SA91). Retourne (ok, détail, alarme_ou_reset_requis)."""
+    ok, detail = await _exchange(host, port, code, "SA91")
+    pending = False
+    if ok:
+        part = detail.split("'")[1] if "'" in detail else ""
+        pending = any(c in "12" for c in part.partition("*")[2][:32])
+    return ok, detail, pending
+
+
+async def read_zones(host: str, port: int, code: str) -> tuple[bool, str]:
+    """Lecture seule : état brut des zones (ZS1, bloc étendu). Sert à repérer les zones ouvertes."""
+    return await _exchange(host, port, code, "ZS1", fc_cmd=FC_EXTENDED)
+
+
+async def stop_and_acknowledge(host: str, port: int, code: str, group: int = 0) -> tuple[bool, str]:
+    """Arrêt : met hors service, puis acquitte (reset) si une alarme est en attente."""
+    log = []
+    ok, detail = await send_action(host, port, code, ACTION_OFF, group)
+    log.append(f"arrêt : {detail}")
+    if not ok:
+        return False, " | ".join(log)
+    await asyncio.sleep(2)
+    ok, detail, pending = await read_alarm(host, port, code)
+    log.append(f"alarme : {detail}")
+    if ok and pending:
+        await asyncio.sleep(2)
+        ok2, detail2 = await send_action(host, port, code, ACTION_RESET, group)
+        log.append(f"reset : {detail2}")
+        await asyncio.sleep(2)
+        _, detail3, still = await read_alarm(host, port, code)
+        log.append(f"alarme après reset : {detail3}")
+        if not ok2:
+            return False, " | ".join(log)
+    return True, " | ".join(log)
