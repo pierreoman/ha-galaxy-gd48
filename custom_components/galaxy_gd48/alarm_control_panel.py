@@ -18,7 +18,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
 class GalaxyPanel(GalaxyEntity, AlarmControlPanelEntity):
     _attr_name = "Alarme"
-    _attr_supported_features = AlarmControlPanelEntityFeature(0)
+    _attr_supported_features = AlarmControlPanelEntityFeature(0)  # lecture seule (v0.2)
     _attr_code_arm_required = False
 
     def __init__(self, hub) -> None:

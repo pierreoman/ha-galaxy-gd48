@@ -122,6 +122,19 @@ def parse_packets(account: str, text: str) -> list[SiaEvent]:
     return events
 
 
+def parse_ascii(text: str) -> dict:
+    """Décode un bloc texte Galaxy : 1 caractère de préfixe ('+' début, '-' fin, ' ' simple),
+    10 caractères de type (ex. 'MIXTE     ', 'MES PART. ', 'EXCL.FORC'), puis le nom (zone, utilisateur...)."""
+    prefix = text[:1]
+    return {
+        "prefix": prefix,
+        "type": text[1:11].strip(),
+        "name": text[11:].strip(),
+        "restore": prefix == "-",
+        "raw": text,
+    }
+
+
 class _Session:
     def __init__(self) -> None:
         self.account: str = "inconnu"
@@ -136,6 +149,7 @@ class GalaxySiaServer:
         port: int,
         on_event: Callable[[SiaEvent], None],
         on_activity: Callable[[str], None] | None = None,
+        on_text: Callable[[str, dict], None] | None = None,
         host: str = "0.0.0.0",
         alt_ack: bool = False,
     ) -> None:
@@ -143,6 +157,7 @@ class GalaxySiaServer:
         self._port = port
         self._on_event = on_event
         self._on_activity = on_activity
+        self._on_text = on_text
         self._alt_ack = alt_ack
         self._server: asyncio.AbstractServer | None = None
         self._writers: set[asyncio.StreamWriter] = set()
@@ -215,6 +230,9 @@ class GalaxySiaServer:
             for event in parse_packets(session.account, text):
                 _LOGGER.debug("Événement SIA : %s", event)
                 self._on_event(event)
+        elif function_code == FC_ASCII:
+            if self._on_text:
+                self._on_text(session.account, parse_ascii(text))
         elif function_code == FC_CONFIGURATION:
             match = re.search(r"AL(\d)", text)
             if match:

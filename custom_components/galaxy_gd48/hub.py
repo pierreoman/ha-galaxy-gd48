@@ -11,8 +11,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import (
-    ARMED_CODES, CONF_ACCOUNT, CONF_ALT_ACK, CONF_PORT, CONNECTIVITY_TIMEOUT_HOURS, DISARMED_CODES,
-    DOMAIN, EVENT_GALAXY, FR_NAMES, TRIGGER_CODES, ZONE_ALARM_OFF, ZONE_ALARM_ON, ZONE_BYPASS_OFF, ZONE_BYPASS_ON,
+    ARMED_PARTIAL_CODES, ARMED_TOTAL_CODES, CONF_ACCOUNT, CONF_ALT_ACK, CONF_PORT, CONNECTIVITY_TIMEOUT_HOURS,
+    DISARMED_CODES, DOMAIN, EVENT_GALAXY, EVENT_GALAXY_TEXT, FR_NAMES, INTRUSION_OFF, INTRUSION_ON,
 )
 from .sia_codes import SIA_EVENT_CODES
 from .sia_server import GalaxySiaServer, SiaEvent
@@ -29,17 +29,22 @@ class GalaxyHub:
             port=entry.data[CONF_PORT],
             on_event=self._on_event,
             on_activity=self._on_activity,
+            on_text=self._on_text,
             alt_ack=entry.data.get(CONF_ALT_ACK, False),
         )
         self.last_event: dict[str, Any] | None = None
         self.last_seen: datetime | None = None
-        self.panel_state: AlarmControlPanelState | None = None
-        self.zone_alarm: dict[int, bool] = {}
-        self.zone_bypassed: dict[int, bool] = {}
+        self.arm_state: AlarmControlPanelState | None = None
+        self.intrusion: bool = False
+        self.intrusion_info: dict[str, Any] = {}
 
     @property
     def signal(self) -> str:
         return f"{DOMAIN}_{self.entry.entry_id}_update"
+
+    @property
+    def panel_state(self) -> AlarmControlPanelState | None:
+        return AlarmControlPanelState.TRIGGERED if self.intrusion else self.arm_state
 
     @property
     def connected(self) -> bool:
@@ -71,34 +76,38 @@ class GalaxyHub:
             "name": FR_NAMES.get(event.code, name),
             "description": description,
             "address": event.address,
-            "area": event.area,
             "user": event.user,
-            "peripheral": event.peripheral,
             "time": event.time,
-            "date": event.date,
             "raw": event.raw,
+            "texte": None,
+            "nom": None,
         }
         self.last_event = data
 
-        if event.code in ARMED_CODES:
-            self.panel_state = AlarmControlPanelState.ARMED_AWAY
+        if event.code in ARMED_TOTAL_CODES:
+            self.arm_state = AlarmControlPanelState.ARMED_AWAY
+        elif event.code in ARMED_PARTIAL_CODES:
+            self.arm_state = AlarmControlPanelState.ARMED_HOME
         elif event.code in DISARMED_CODES:
-            self.panel_state = AlarmControlPanelState.DISARMED
-        elif event.code in TRIGGER_CODES:
-            self.panel_state = AlarmControlPanelState.TRIGGERED
+            self.arm_state = AlarmControlPanelState.DISARMED
 
-        zone = event.address
-        if zone is not None:
-            if event.code in ZONE_ALARM_ON:
-                self.zone_alarm[zone] = True
-            elif event.code in ZONE_ALARM_OFF:
-                self.zone_alarm[zone] = False
-            elif event.code in ZONE_BYPASS_ON:
-                self.zone_bypassed[zone] = True
-            elif event.code in ZONE_BYPASS_OFF:
-                self.zone_bypassed[zone] = False
-        if event.code in DISARMED_CODES:
-            self.zone_alarm = {z: False for z in self.zone_alarm}
+        if event.code in INTRUSION_ON:
+            self.intrusion = True
+            self.intrusion_info = {"code": event.code, "zone": event.address, "heure": event.time, "nom": None}
+        elif event.code in INTRUSION_OFF:
+            self.intrusion = False
 
         self.hass.bus.async_fire(EVENT_GALAXY, data)
+        async_dispatcher_send(self.hass, self.signal)
+
+    def _on_text(self, account: str, text: dict) -> None:
+        """Le bloc texte suit l'événement : il porte le libellé (nom de zone, utilisateur...)."""
+        if not self._accepted(account) or self.last_event is None:
+            return
+        self.last_event["texte"] = text["raw"].strip()
+        self.last_event["nom"] = text["name"] or None
+        self.last_event["type"] = text["type"] or None
+        if self.intrusion and self.intrusion_info.get("nom") is None and not text["restore"]:
+            self.intrusion_info["nom"] = text["name"] or None
+        self.hass.bus.async_fire(EVENT_GALAXY_TEXT, {"account": account, **text, "event": self.last_event["code"]})
         async_dispatcher_send(self.hass, self.signal)

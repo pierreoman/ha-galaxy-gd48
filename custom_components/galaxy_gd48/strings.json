@@ -7,13 +7,13 @@
         "data": {
           "port": "Port TCP d'écoute",
           "account": "Code client (optionnel, filtre)",
-          "zone_first": "Première zone",
-          "zone_last": "Dernière zone",
           "alt_ack": "Utiliser les ACK alternatifs (si la centrale ne s'arrête pas de réémettre)"
         }
       }
     },
-    "error": {"zone_range": "La dernière zone doit être supérieure ou égale à la première."},
-    "abort": {"already_configured": "Ce port est déjà configuré."}
+    "error": {},
+    "abort": {
+      "already_configured": "Ce port est déjà configuré."
+    }
   }
 }

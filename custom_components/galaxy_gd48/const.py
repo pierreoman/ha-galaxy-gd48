@@ -3,29 +3,26 @@ DOMAIN = "galaxy_gd48"
 
 CONF_PORT = "port"
 CONF_ACCOUNT = "account"
-CONF_ZONE_FIRST = "zone_first"
-CONF_ZONE_LAST = "zone_last"
 CONF_ALT_ACK = "alt_ack"
 
 DEFAULT_PORT = 10000
-DEFAULT_ZONE_FIRST = 1001
-DEFAULT_ZONE_LAST = 1028
 
 EVENT_GALAXY = f"{DOMAIN}_event"
 CONNECTIVITY_TIMEOUT_HOURS = 26  # test cyclique toutes les 24 h
 
-ARMED_CODES = {"CL", "CG", "CF", "CP"}
-DISARMED_CODES = {"OP", "OG"}
-TRIGGER_CODES = {"BA", "FA", "PA", "HA"}
-ZONE_ALARM_ON = {"BA", "FA", "PA", "HA", "TA"}
-ZONE_ALARM_OFF = {"BR", "FR", "PR", "HR", "TR"}
-ZONE_BYPASS_ON = {"BB"}
-ZONE_BYPASS_OFF = {"BU"}
+# Codes observés sur la GD48 (clavier et clé ESP32) :
+#   MES totale -> CL   MES partielle -> CG   MHS -> OG (clavier) / OP (clé)   fin d'alarme -> OR
+ARMED_TOTAL_CODES = {"CL", "CF", "CP"}
+ARMED_PARTIAL_CODES = {"CG"}
+DISARMED_CODES = {"OG", "OP", "OR"}
+INTRUSION_ON = {"BA", "FA", "PA", "HA"}
+INTRUSION_OFF = {"BC", "OG", "OP", "OR", "CL", "CG", "CF", "CP"}
+EVENT_GALAXY_TEXT = f"{DOMAIN}_text"
 
 FR_NAMES = {
     "BA": "Alarme intrusion", "BR": "Fin d'alarme intrusion", "BB": "Zone exclue", "BU": "Zone réintégrée",
-    "CL": "Mise en service", "CG": "Mise en service d'un groupe", "CF": "Mise en service forcée",
-    "CI": "Défaut de mise en service", "OP": "Mise hors service", "OG": "Mise hors service d'un groupe",
+    "CL": "MES totale", "CG": "MES partielle", "CF": "Mise en service forcée",
+    "CI": "Défaut de mise en service", "OP": "MHS (clé)", "OG": "MHS", "OR": "Arrêt d'alarme", "BC": "Alarme annulée", "BV": "Alarme confirmée",
     "TA": "Autoprotection", "TR": "Fin d'autoprotection", "AT": "Défaut secteur", "AR": "Retour secteur",
     "YT": "Défaut batterie", "YR": "Retour batterie", "RP": "Test cyclique", "FA": "Alarme incendie",
     "FR": "Fin d'alarme incendie", "PA": "Alarme panique", "PR": "Fin d'alarme panique",
