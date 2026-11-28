@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Centrale Galaxy GD48",
+        "description": "Home Assistant écoute les messages SIA envoyés par le module Ethernet de la centrale. Saisissez l'adresse IP de Home Assistant et ce port dans RSS (Transmission alarme).",
+        "data": {
+          "port": "Port TCP d'écoute",
+          "account": "Code client (optionnel, filtre)",
+          "zone_first": "Première zone",
+          "zone_last": "Dernière zone",
+          "alt_ack": "Utiliser les ACK alternatifs (si la centrale ne s'arrête pas de réémettre)"
+        }
+      }
+    },
+    "error": {"zone_range": "La dernière zone doit être supérieure ou égale à la première."},
+    "abort": {"already_configured": "Ce port est déjà configuré."}
+  }
+}
