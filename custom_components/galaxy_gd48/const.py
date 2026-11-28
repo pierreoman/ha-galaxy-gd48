@@ -13,6 +13,7 @@ CONF_CMD_PORT = "cmd_port"
 CONF_CMD_CODE = "cmd_code"
 CONF_COMM_TIMEOUT = "comm_timeout_min"
 CONF_RELAY = "relay"
+CONF_GROUP = "group"
 RELAY_PORT = 10001
 DEFAULT_CMD_PORT = 10001
 DEFAULT_COMM_TIMEOUT_MIN = 90  # test cyclique réglé à 60 min dans RSS

@@ -54,13 +54,17 @@ async def _exchange(host: str, port: int, code: str, command: str) -> tuple[bool
         writer.close()
 
 
-async def read_state(host: str, port: int, code: str, group: int = 1) -> tuple[bool, str]:
-    """Lecture seule : demande l'état du groupe. Aucune action sur la centrale."""
-    return await _exchange(host, port, code, f"SA{group}")
+COMMAND_PORT = 10005  # confirmé : login accepté (réponse « configuration ») une fois le chiffrement désactivé
 
 
-async def send_action(host: str, port: int, code: str, action: int, group: int = 1) -> tuple[bool, str]:
-    return await _exchange(host, port, code, f"SA{group}*{action}")
+async def read_state(host: str, port: int, code: str, group: int = 0) -> tuple[bool, str]:
+    """Lecture seule : état d'un groupe (0 = tous). Aucune action sur la centrale."""
+    return await _exchange(host, port, code, "SA" if group == 0 else f"SA{group}")
+
+
+async def send_action(host: str, port: int, code: str, action: int, group: int = 0) -> tuple[bool, str]:
+    """action : 0 arrêt, 1 MES totale, 2 MES partielle. group 0 = tous les groupes."""
+    return await _exchange(host, port, code, f"SA*{action}" if group == 0 else f"SA{group}*{action}")
 
 
 SCAN_RANGES = [range(1, 1101), range(2000, 2101), range(3000, 3101), range(4000, 4101), range(5000, 5101),

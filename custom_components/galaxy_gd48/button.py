@@ -12,7 +12,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import commander
-from .const import CONF_CMD_CODE, CONF_CMD_PORT, CONF_MODULE_HOST, DEFAULT_CMD_PORT, DOMAIN
+from .const import CONF_CMD_CODE, CONF_GROUP, CONF_MODULE_HOST, DOMAIN
 from .entity import GalaxyEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,16 +48,16 @@ class GalaxyButton(GalaxyEntity, ButtonEntity):
             raise HomeAssistantError(
                 "Renseignez le code et l'IP du module : Appareils et services > Galaxy GD48 > Configurer."
             )
-        port = int(opts.get(CONF_CMD_PORT, DEFAULT_CMD_PORT))
+        port = commander.COMMAND_PORT
+        group = int(opts.get(CONF_GROUP, 0))
         if self._action is None:
-            # Un seul essai par port (un refus compte pour le module) : 10005 (indiqué pour les commandes) puis 10001.
-            for port in (10005, 10001):
-                res = await commander.raw_probe(host, port, code, "A", self._hub.account_filter or "010357")
-                _LOGGER.warning("Diagnostic %s:%s login standard : %s", host, port, res)
-                await asyncio.sleep(8)
+            # Lecture seule : état de tous les groupes, puis des groupes 1 à 4 (une connexion à la fois).
+            for g in (0, 1, 2, 3, 4):
+                ok, detail = await commander.read_state(host, port, code, g)
+                _LOGGER.warning("Diagnostic état groupe %s -> %s : %s", g or "tous", "OK" if ok else "ÉCHEC", detail)
+                await asyncio.sleep(3)
             return
-        else:
-            ok, detail = await commander.send_action(host, port, code, self._action)
-        _LOGGER.warning("Commande %s vers %s:%s -> %s : %s", self._attr_name, host, port, "OK" if ok else "ÉCHEC", detail)
+        ok, detail = await commander.send_action(host, port, code, self._action, group)
+        _LOGGER.warning("Commande %s (groupe %s) -> %s : %s", self._attr_name, group or "tous", "OK" if ok else "ÉCHEC", detail)
         if not ok:
             raise HomeAssistantError(f"{self._attr_name} : {detail}")
