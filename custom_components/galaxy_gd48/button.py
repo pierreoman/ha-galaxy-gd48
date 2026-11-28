@@ -1,6 +1,7 @@
 """Boutons de commande : MES Totale, MES Partielle, Arrêt (+ diagnostic en lecture seule)."""
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from homeassistant.components.button import ButtonEntity
@@ -49,12 +50,15 @@ class GalaxyButton(GalaxyEntity, ButtonEntity):
             )
         port = int(opts.get(CONF_CMD_PORT, DEFAULT_CMD_PORT))
         if self._action is None:
-            ports = await commander.scan_ports(host)
-            _LOGGER.warning("Diagnostic %s : ports TCP ouverts = %s", host, ports or "aucun")
-            for p in ports:
-                if p == self._hub.server._port:
-                    continue
-                _LOGGER.warning("Diagnostic %s:%s octets bruts : %s", host, p, await commander.raw_probe(host, p, code))
+            # Le module n'accepte qu'une connexion à la fois : pas de balayage, ports déjà connus, un par un.
+            for p in (10005, 10001, 10007, 10050):
+                for attempt in range(1, 4):
+                    res = await commander.raw_probe(host, p, code)
+                    _LOGGER.warning("Diagnostic %s:%s essai %s : %s", host, p, attempt, res)
+                    if "impossible" not in res:
+                        break
+                    await asyncio.sleep(5)
+                await asyncio.sleep(5)
             return
         else:
             ok, detail = await commander.send_action(host, port, code, self._action)
