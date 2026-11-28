@@ -98,3 +98,38 @@ async def banner(host: str, port: int) -> str:
         return "(silencieux)"
     finally:
         writer.close()
+
+
+async def raw_probe(host: str, port: int, code: str) -> str:
+    """Diagnostic : octets bruts reçus spontanément puis après un bloc de login SIA (en hexadécimal)."""
+    try:
+        reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), 3)
+    except (OSError, asyncio.TimeoutError) as err:
+        return f"connexion impossible ({err})"
+    out = []
+    try:
+        async def grab(delay: float) -> bytes:
+            buf = b""
+            try:
+                while len(buf) < 256:
+                    chunk = await asyncio.wait_for(reader.read(256), delay)
+                    if not chunk:
+                        out.append("(connexion fermée par le module)")
+                        break
+                    buf += chunk
+            except asyncio.TimeoutError:
+                pass
+            return buf
+
+        first = await grab(2)
+        out.append(f"spontané={first.hex(' ') or 'rien'}")
+        if "fermée" not in "".join(out):
+            tx = build_block(FC_REMOTE_LOGIN, code.encode("ascii"), ack_request=True)
+            writer.write(tx)
+            await writer.drain()
+            out.append(f"après login(len={len(code)})={(await grab(3)).hex(' ') or 'rien'}")
+        return " | ".join(out)
+    except OSError as err:
+        return " | ".join(out + [f"erreur {err}"])
+    finally:
+        writer.close()

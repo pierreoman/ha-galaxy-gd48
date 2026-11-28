@@ -52,12 +52,9 @@ class GalaxyButton(GalaxyEntity, ButtonEntity):
             ports = await commander.scan_ports(host)
             _LOGGER.warning("Diagnostic %s : ports TCP ouverts = %s", host, ports or "aucun")
             for p in ports:
-                _LOGGER.warning("Diagnostic %s:%s bannière = %s", host, p, await commander.banner(host, p))
-            for p in ports:
-                if p in commander.SKIP_LOGIN or p == self._hub.server._port:
+                if p == self._hub.server._port:
                     continue
-                ok, detail = await commander.read_state(host, p, code)
-                _LOGGER.warning("Diagnostic %s:%s lecture état -> %s : %s", host, p, "OK" if ok else "ÉCHEC", detail)
+                _LOGGER.warning("Diagnostic %s:%s octets bruts : %s", host, p, await commander.raw_probe(host, p, code))
             return
         else:
             ok, detail = await commander.send_action(host, port, code, self._action)
