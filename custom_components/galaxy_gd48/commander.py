@@ -61,3 +61,40 @@ async def read_state(host: str, port: int, code: str, group: int = 1) -> tuple[b
 
 async def send_action(host: str, port: int, code: str, action: int, group: int = 1) -> tuple[bool, str]:
     return await _exchange(host, port, code, f"SA{group}*{action}")
+
+
+SCAN_RANGES = [range(1, 1101), range(2000, 2101), range(3000, 3101), range(4000, 4101), range(5000, 5101),
+               range(8000, 8101), range(10000, 10101), range(20000, 20101), range(30000, 30101), range(50000, 50101)]
+SKIP_LOGIN = {21, 22, 23, 25, 53, 80, 110, 143, 443, 8080}
+
+
+async def _probe(host: str, port: int, sem: asyncio.Semaphore) -> int | None:
+    async with sem:
+        try:
+            _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), 0.8)
+        except (OSError, asyncio.TimeoutError):
+            return None
+        writer.close()
+        return port
+
+
+async def scan_ports(host: str) -> list[int]:
+    """Recherche les ports TCP ouverts du module (lecture seule, uniquement sur l'IP du module)."""
+    sem = asyncio.Semaphore(150)
+    ports = [p for r in SCAN_RANGES for p in r]
+    found = await asyncio.gather(*(_probe(host, p, sem) for p in ports))
+    return sorted(p for p in found if p)
+
+
+async def banner(host: str, port: int) -> str:
+    try:
+        reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), 2)
+    except (OSError, asyncio.TimeoutError):
+        return "?"
+    try:
+        data = await asyncio.wait_for(reader.read(64), 1.5)
+        return repr(data)
+    except (OSError, asyncio.TimeoutError):
+        return "(silencieux)"
+    finally:
+        writer.close()

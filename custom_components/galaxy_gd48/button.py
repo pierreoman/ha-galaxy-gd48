@@ -49,7 +49,16 @@ class GalaxyButton(GalaxyEntity, ButtonEntity):
             )
         port = int(opts.get(CONF_CMD_PORT, DEFAULT_CMD_PORT))
         if self._action is None:
-            ok, detail = await commander.read_state(host, port, code)
+            ports = await commander.scan_ports(host)
+            _LOGGER.warning("Diagnostic %s : ports TCP ouverts = %s", host, ports or "aucun")
+            for p in ports:
+                _LOGGER.warning("Diagnostic %s:%s bannière = %s", host, p, await commander.banner(host, p))
+            for p in ports:
+                if p in commander.SKIP_LOGIN or p == self._hub.server._port:
+                    continue
+                ok, detail = await commander.read_state(host, p, code)
+                _LOGGER.warning("Diagnostic %s:%s lecture état -> %s : %s", host, p, "OK" if ok else "ÉCHEC", detail)
+            return
         else:
             ok, detail = await commander.send_action(host, port, code, self._action)
         _LOGGER.warning("Commande %s vers %s:%s -> %s : %s", self._attr_name, host, port, "OK" if ok else "ÉCHEC", detail)
