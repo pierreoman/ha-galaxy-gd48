@@ -35,4 +35,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    hass.data[DOMAIN][entry.entry_id].refresh()
+    await hass.config_entries.async_reload(entry.entry_id)

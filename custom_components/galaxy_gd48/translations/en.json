@@ -25,7 +25,8 @@
           "comm_timeout_min": "Délai (min) sans message avant « Communication » = défaut (test cyclique + marge)",
           "module_host": "IP du module Ethernet (vide = IP vue en réception)",
           "cmd_port": "Port de commande du module",
-          "cmd_code": "Code (accès à distance / utilisateur)"
+          "cmd_code": "Code (accès à distance / utilisateur)",
+          "relay": "Relais d'observation (port 10001) pour GX Remote - diagnostic"
         }
       }
     }

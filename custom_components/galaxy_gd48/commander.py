@@ -100,7 +100,7 @@ async def banner(host: str, port: int) -> str:
         writer.close()
 
 
-async def raw_probe(host: str, port: int, code: str) -> str:
+async def raw_probe(host: str, port: int, code: str, variant: str = "A", account: str = "010357") -> str:
     """Diagnostic : octets bruts reçus spontanément puis après un bloc de login SIA (en hexadécimal)."""
     try:
         reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), 3)
@@ -124,10 +124,20 @@ async def raw_probe(host: str, port: int, code: str) -> str:
         first = await grab(2)
         out.append(f"spontané={first.hex(' ') or 'rien'}")
         if "fermée" not in "".join(out):
-            tx = build_block(FC_REMOTE_LOGIN, code.encode("ascii"), ack_request=True)
-            writer.write(tx)
-            await writer.drain()
-            out.append(f"après login(len={len(code)})={(await grab(3)).hex(' ') or 'rien'}")
+            frames = []
+            if variant == "B":      # login sans demande d'acquittement
+                frames.append(build_block(FC_REMOTE_LOGIN, code.encode("ascii"), ack_request=False))
+            elif variant == "C":    # numéro de compte d'abord, puis login
+                frames.append(build_block(0x23, account.encode("ascii"), ack_request=True))
+                frames.append(build_block(FC_REMOTE_LOGIN, code.encode("ascii"), ack_request=True))
+            else:
+                frames.append(build_block(FC_REMOTE_LOGIN, code.encode("ascii"), ack_request=True))
+            for tx in frames:
+                writer.write(tx)
+                await writer.drain()
+                shown = tx.hex(" ") if len(code) == 0 else f"entête={tx[0]:02x} fc={tx[1]:02x} longueur_données={len(tx) - 3}"
+                out.append(f"envoyé[{variant}] {shown}")
+                out.append(f"réponse={(await grab(3)).hex(' ') or 'rien'}")
         return " | ".join(out)
     except OSError as err:
         return " | ".join(out + [f"erreur {err}"])

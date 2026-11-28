@@ -11,9 +11,11 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import (
     ARMED_PARTIAL_CODES, ARMED_TOTAL_CODES, CONF_ACCOUNT, CONF_ALT_ACK, CONF_COMM_TIMEOUT, CONF_PORT,
+    CONF_CMD_PORT, CONF_MODULE_HOST, CONF_RELAY, DEFAULT_CMD_PORT, RELAY_PORT,
     DEFAULT_COMM_TIMEOUT_MIN, STATE_INTRUSION, STATE_OFF, STATE_PARTIAL, STATE_TOTAL,
     DISARMED_CODES, DOMAIN, EVENT_GALAXY, EVENT_GALAXY_TEXT, FR_NAMES, INTRUSION_OFF, INTRUSION_ON,
 )
+from .relay import GalaxyRelay
 from .sia_codes import SIA_EVENT_CODES
 from .sia_server import GalaxySiaServer, SiaEvent
 
@@ -58,8 +60,23 @@ class GalaxyHub:
 
     async def async_start(self) -> None:
         await self.server.start()
+        self.relay: GalaxyRelay | None = None
+        opts = self.options
+        host = (opts.get(CONF_MODULE_HOST) or "").strip()
+        if opts.get(CONF_RELAY):
+            if not host:
+                _LOGGER.warning("Relais d'observation non démarré : renseignez l'IP du module dans Configurer")
+            else:
+                self.relay = GalaxyRelay(RELAY_PORT, host, RELAY_PORT)
+                try:
+                    await self.relay.start()
+                except OSError as err:
+                    _LOGGER.warning("Relais d'observation impossible sur le port %s : %s", RELAY_PORT, err)
+                    self.relay = None
 
     async def async_stop(self) -> None:
+        if getattr(self, "relay", None):
+            await self.relay.stop()
         await self.server.stop()
 
     def refresh(self) -> None:
