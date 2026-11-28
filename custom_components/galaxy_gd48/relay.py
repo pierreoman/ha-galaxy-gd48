@@ -31,17 +31,32 @@ class GalaxyRelay:
             self._server = None
 
     async def _pipe(self, tag: str, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, t0: float) -> None:
+        """Copie les octets et journalise ; les trames identiques consécutives sont regroupées (x N)."""
+        last: bytes | None = None
+        repeats = 0
+
+        def flush() -> None:
+            if repeats:
+                _LOGGER.warning("Relais [%s] %s : (la trame précédente répétée %s fois de plus)", self._count, tag, repeats)
+
         try:
             while True:
                 data = await reader.read(4096)
                 if not data:
+                    flush()
                     _LOGGER.warning("Relais [%s] %s : fermeture (t+%.2fs)", self._count, tag, time.monotonic() - t0)
                     break
-                shown = data[:MAX_LOGGED]
-                _LOGGER.warning(
-                    "Relais [%s] %s : %s octets (t+%.2fs) : %s%s", self._count, tag, len(data),
-                    time.monotonic() - t0, shown.hex(" "), " ..." if len(data) > MAX_LOGGED else "",
-                )
+                if data == last:
+                    repeats += 1
+                else:
+                    flush()
+                    repeats = 0
+                    last = data
+                    shown = data[:MAX_LOGGED]
+                    _LOGGER.warning(
+                        "Relais [%s] %s : %s octets (t+%.2fs) : %s%s", self._count, tag, len(data),
+                        time.monotonic() - t0, shown.hex(" "), " ..." if len(data) > MAX_LOGGED else "",
+                    )
                 writer.write(data)
                 await writer.drain()
         except (OSError, asyncio.CancelledError):

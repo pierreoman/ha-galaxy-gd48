@@ -50,10 +50,10 @@ class GalaxyButton(GalaxyEntity, ButtonEntity):
             )
         port = int(opts.get(CONF_CMD_PORT, DEFAULT_CMD_PORT))
         if self._action is None:
-            # Un seul essai par variante (un refus compte pour le module). Port de commande : 10005.
-            for variant in ("B", "C"):
-                res = await commander.raw_probe(host, 10005, code, variant, self._hub.account_filter or "010357")
-                _LOGGER.warning("Diagnostic %s:10005 variante %s : %s", host, variant, res)
+            # Un seul essai par port (un refus compte pour le module) : 10005 (indiqué pour les commandes) puis 10001.
+            for port in (10005, 10001):
+                res = await commander.raw_probe(host, port, code, "A", self._hub.account_filter or "010357")
+                _LOGGER.warning("Diagnostic %s:%s login standard : %s", host, port, res)
                 await asyncio.sleep(8)
             return
         else:
