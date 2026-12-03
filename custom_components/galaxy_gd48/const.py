@@ -35,7 +35,7 @@ EVENT_GALAXY_TEXT = f"{DOMAIN}_text"
 FR_NAMES = {
     "BA": "Alarme intrusion", "BR": "Fin d'alarme intrusion", "BB": "Zone exclue", "BU": "Zone réintégrée",
     "CL": "MES totale", "CG": "MES partielle", "CF": "Mise en service forcée",
-    "CI": "Défaut de mise en service", "OP": "MHS (clé)", "OG": "MHS", "OR": "Arrêt d'alarme", "BC": "Alarme annulée", "BV": "Alarme confirmée",
+    "CI": "Défaut de mise en service", "OP": "MHS", "OG": "MHS", "OR": "Arrêt d'alarme", "BC": "Alarme annulée", "BV": "Alarme confirmée",
     "TA": "Autoprotection", "TR": "Fin d'autoprotection", "AT": "Défaut secteur", "AR": "Retour secteur",
     "YT": "Défaut batterie", "YR": "Retour batterie", "RP": "Test cyclique", "FA": "Alarme incendie",
     "FR": "Fin d'alarme incendie", "PA": "Alarme panique", "PR": "Fin d'alarme panique",

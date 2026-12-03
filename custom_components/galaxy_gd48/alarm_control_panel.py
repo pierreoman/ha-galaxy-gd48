@@ -1,6 +1,8 @@
 """Clavier (optionnel) : MES Forcée et Arrêt avec code. Désactivable depuis la fiche de l'entité."""
 from __future__ import annotations
 
+import logging
+
 from homeassistant.components.alarm_control_panel import (
     AlarmControlPanelEntity, AlarmControlPanelEntityFeature, AlarmControlPanelState, CodeFormat,
 )
@@ -12,6 +14,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import commander
 from .const import CONF_CMD_CODE, CONF_KEYPAD_CODE, CONF_MODULE_HOST, DOMAIN, STATE_INTRUSION, STATE_OFF, STATE_PARTIAL, STATE_TOTAL
 from .entity import GalaxyEntity
+
+_LOGGER = logging.getLogger(__name__)
 
 _MAP = {
     STATE_OFF: AlarmControlPanelState.DISARMED,
@@ -53,7 +57,9 @@ class GalaxyKeypad(GalaxyEntity, AlarmControlPanelEntity):
         else:
             ok, detail = await commander.send_action(host, code, action)
         if not ok:
+            _LOGGER.warning("Clavier : échec (%s)", detail)
             raise HomeAssistantError(detail)
+        _LOGGER.info("Clavier : commande envoyée")
 
     async def async_alarm_disarm(self, code: str | None = None) -> None:
         expected = (self._hub.options.get(CONF_KEYPAD_CODE) or "").strip()
