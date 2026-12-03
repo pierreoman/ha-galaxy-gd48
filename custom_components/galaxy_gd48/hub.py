@@ -8,14 +8,13 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ARMED_PARTIAL_CODES, ARMED_TOTAL_CODES, CONF_ACCOUNT, CONF_ALT_ACK, CONF_COMM_TIMEOUT, CONF_PORT,
-    CONF_CMD_PORT, CONF_MODULE_HOST, CONF_RELAY, DEFAULT_CMD_PORT, RELAY_PORT,
     DEFAULT_COMM_TIMEOUT_MIN, STATE_INTRUSION, STATE_OFF, STATE_PARTIAL, STATE_TOTAL,
     DISARMED_CODES, DOMAIN, EVENT_GALAXY, EVENT_GALAXY_TEXT, FR_NAMES, INTRUSION_OFF, INTRUSION_ON,
 )
-from .relay import GalaxyRelay
 from .sia_codes import SIA_EVENT_CODES
 from .sia_server import GalaxySiaServer, SiaEvent
 
@@ -36,6 +35,8 @@ class GalaxyHub:
         )
         self.last_event: dict[str, Any] | None = None
         self.last_seen: datetime | None = None
+        self.started: datetime = datetime.now()
+        self.last_intrusion: dict[str, Any] | None = None
         self.arm_state: str | None = None
         self.intrusion: bool = False
         self.intrusion_info: dict[str, Any] = {}
@@ -54,29 +55,15 @@ class GalaxyHub:
 
     @property
     def connected(self) -> bool:
-        return self.last_seen is not None and datetime.now() - self.last_seen < timedelta(
-            minutes=self.options.get(CONF_COMM_TIMEOUT, DEFAULT_COMM_TIMEOUT_MIN)
-        )
+        """Test cyclique OK : un message a été reçu dans le délai (au démarrage, le délai court depuis le démarrage)."""
+        reference = self.last_seen or self.started
+        minutes = self.options.get(CONF_COMM_TIMEOUT, DEFAULT_COMM_TIMEOUT_MIN)
+        return datetime.now() - reference < timedelta(minutes=minutes)
 
     async def async_start(self) -> None:
         await self.server.start()
-        self.relay: GalaxyRelay | None = None
-        opts = self.options
-        host = (opts.get(CONF_MODULE_HOST) or "").strip()
-        if opts.get(CONF_RELAY):
-            if not host:
-                _LOGGER.warning("Relais d'observation non démarré : renseignez l'IP du module dans Configurer")
-            else:
-                self.relay = GalaxyRelay(RELAY_PORT, host, RELAY_PORT)
-                try:
-                    await self.relay.start()
-                except OSError as err:
-                    _LOGGER.warning("Relais d'observation impossible sur le port %s : %s", RELAY_PORT, err)
-                    self.relay = None
 
     async def async_stop(self) -> None:
-        if getattr(self, "relay", None):
-            await self.relay.stop()
         await self.server.stop()
 
     def refresh(self) -> None:
@@ -120,6 +107,9 @@ class GalaxyHub:
         if event.code in INTRUSION_ON:
             self.intrusion = True
             self.intrusion_info = {"code": event.code, "zone": event.address, "heure": event.time, "nom": None}
+            self.last_intrusion = {
+                "zone": event.address, "nom": None, "code": event.code, "date_heure": dt_util.now().isoformat(),
+            }
         elif event.code in INTRUSION_OFF:
             self.intrusion = False
 
@@ -135,5 +125,7 @@ class GalaxyHub:
         self.last_event["type"] = text["type"] or None
         if self.intrusion and self.intrusion_info.get("nom") is None and not text["restore"]:
             self.intrusion_info["nom"] = text["name"] or None
+            if self.last_intrusion is not None and self.last_intrusion.get("nom") is None:
+                self.last_intrusion["nom"] = text["name"] or None
         self.hass.bus.async_fire(EVENT_GALAXY_TEXT, {"account": account, **text, "event": self.last_event["code"]})
         async_dispatcher_send(self.hass, self.signal)

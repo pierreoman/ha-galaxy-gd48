@@ -11,7 +11,7 @@ from .const import DOMAIN
 from .hub import GalaxyHub
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = ["binary_sensor", "button", "sensor"]
+PLATFORMS = ["alarm_control_panel", "button", "sensor"]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

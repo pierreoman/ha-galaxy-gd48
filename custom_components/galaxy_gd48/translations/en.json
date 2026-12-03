@@ -20,14 +20,12 @@
     "step": {
       "init": {
         "title": "Supervision et commandes",
-        "description": "Les commandes sont expérimentales. Le code est stocké uniquement dans Home Assistant.",
+        "description": "Le code distant n'est stocké que dans Home Assistant.",
         "data": {
-          "comm_timeout_min": "Délai (min) sans message avant « Communication » = défaut (test cyclique + marge)",
-          "module_host": "IP du module Ethernet (vide = IP vue en réception)",
-          "cmd_port": "(inutilisé, le port de commande est 10005)",
-          "cmd_code": "Code (accès à distance / utilisateur)",
-          "relay": "Relais d'observation (port 10001) pour GX Remote - diagnostic",
-          "group": "Groupe à commander (0 = tous les groupes)"
+          "cyclic_timeout_min": "Test cyclique : délai maximum sans message (minutes)",
+          "module_host": "Adresse IP du module Ethernet Galaxy",
+          "cmd_code": "Code distant (utilisateur REMOTE de la centrale)",
+          "keypad_code": "Code du clavier HA (vide = pas de code pour l'Arrêt)"
         }
       }
     }

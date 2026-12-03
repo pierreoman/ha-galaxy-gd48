@@ -8,8 +8,8 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.config_entries import OptionsFlow
 
 from .const import (
-    CONF_ACCOUNT, CONF_ALT_ACK, CONF_CMD_CODE, CONF_CMD_PORT, CONF_COMM_TIMEOUT, CONF_GROUP, CONF_MODULE_HOST, CONF_RELAY,
-    DEFAULT_CMD_PORT, DEFAULT_COMM_TIMEOUT_MIN, DEFAULT_PORT, DOMAIN,
+    CONF_ACCOUNT, CONF_ALT_ACK, CONF_CMD_CODE, CONF_COMM_TIMEOUT, CONF_KEYPAD_CODE, CONF_MODULE_HOST,
+    DEFAULT_COMM_TIMEOUT_MIN, DEFAULT_PORT, DOMAIN, CONF_PORT,
 )
 
 
@@ -50,12 +50,8 @@ class GalaxyOptionsFlow(OptionsFlow):
                     int, vol.Range(min=5, max=1440)
                 ),
                 vol.Optional(CONF_MODULE_HOST, default=cur.get(CONF_MODULE_HOST, "")): str,
-                vol.Required(CONF_CMD_PORT, default=cur.get(CONF_CMD_PORT, DEFAULT_CMD_PORT)): vol.All(
-                    int, vol.Range(min=1, max=65535)
-                ),
+                vol.Optional(CONF_KEYPAD_CODE, default=cur.get(CONF_KEYPAD_CODE, "")): str,
                 vol.Optional(CONF_CMD_CODE, default=cur.get(CONF_CMD_CODE, "")): str,
-                vol.Required(CONF_GROUP, default=cur.get(CONF_GROUP, 0)): vol.All(int, vol.Range(min=0, max=32)),
-                vol.Required(CONF_RELAY, default=cur.get(CONF_RELAY, False)): bool,
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

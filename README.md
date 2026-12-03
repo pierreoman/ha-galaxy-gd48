@@ -1,32 +1,30 @@
 # Honeywell Galaxy GD48 pour Home Assistant
 
-Intégration personnalisée (HACS) pour les centrales **Galaxy Dimension (GD48, GD520…)** équipées d'un
-module Ethernet. Elle reçoit en local les messages **SIA DC-03** (blocs binaires, comme sur la liaison série)
-envoyés par le module, les acquitte, et crée des entités. Aucun cloud Honeywell.
-
-> Version 0.1.0 : **lecture seule** (état, alarmes, zones). Armer/désarmer viendra dans une seconde étape.
-
-## Pourquoi pas l'intégration « SIA » de Home Assistant ?
-Le module Galaxy parle le SIA classique par blocs (trame `F#010357`…), pas le SIA-DCS/DC-09 attendu par HA :
-HA ne répond jamais, et le module réémet en boucle.
+Intégration personnalisée (HACS) pour les centrales **Galaxy Dimension (GD48)** équipées d'un module Ethernet.
+Tout fonctionne **en local**, sans cloud :
+- le module envoie ses événements SIA (port TCP 10000) à Home Assistant, qui les acquitte ;
+- Home Assistant envoie les ordres (Arrêt, MES) en SIA en clair vers le module (port TCP 10005).
 
 ## Entités
-- `alarm_control_panel` : état (armé / désarmé / déclenché) déduit des événements
-- `binary_sensor` Communication (alerte si aucun message depuis 26 h ; le test cyclique est à 24 h)
-- `binary_sensor` Zone N alarme (une par zone, 1001 à 1028 par défaut)
-- `sensor` Dernier événement (attributs : code SIA, groupe, utilisateur, heure…)
-- événement `galaxy_gd48_event` sur le bus HA, pour vos automatisations
+**Boutons** : Arrêt (avec acquittement d'une alarme en attente), MES Totale, MES Partielle, MES Forcée.
+**Capteurs** :
+- Alarme : Arrêt / Totale / Partielle / Intrusion
+- Test cyclique : OK / Défaut (Défaut si aucun message de la centrale depuis le délai configuré, 70 min par défaut)
+- Dernière intrusion : dernière zone ayant déclenché une intrusion, avec date et heure (conservée au redémarrage)
+- Dernier événement : dernier événement reçu (attributs : code SIA, zone, utilisateur, libellé)
 
-## Installation (HACS)
-1. HACS > menu ⋮ > Dépôts personnalisés > URL de ce dépôt, catégorie *Intégration*.
-2. Télécharger, redémarrer Home Assistant.
-3. Paramètres > Appareils et services > Ajouter > « Honeywell Galaxy GD48 ».
-4. Dans RSS (module Ethernet > Transmission) : format SIA, protocole TCP, IP primaire = IP de Home Assistant,
-   port = celui choisi (10000 par défaut), même code client. Décochez le chiffrement « Transmiss° Alarmes ».
+Les événements sont aussi publiés sur le bus HA (`galaxy_gd48_event`, `galaxy_gd48_text`) pour vos automatisations.
 
-## Tests
-`python3 tests/test_sia_server.py` (protocole seul, sans Home Assistant).
+## Réglages nécessaires dans la centrale (RSS)
+- Format SIA niveau 4, TCP, IP primaire = IP de Home Assistant, port 10000, code client = votre compte
+- « Adresse IP SIA » (commandes) = IP de Home Assistant
+- Toutes les cases « Encryptage » décochées (alarmes, accès à distance, commandes SIA)
+- Test cyclique toutes les heures
+- Un utilisateur « REMOTE / Distant » avec un code à 6 chiffres
 
-## Crédits
-Format des blocs et table des codes d'événements d'après **openGalaxy** (Alexander Bruines, GPLv2).
-Licence de ce dépôt : GPLv2.
+## Installation
+1. HACS : ajouter ce dépôt (catégorie Intégration), télécharger, redémarrer Home Assistant.
+2. Paramètres > Appareils et services > Ajouter une intégration > Galaxy GD48 (port 10000).
+3. Configurer : IP du module Ethernet, **Code distant**, délai du test cyclique.
+
+Le code distant n'est stocké que dans Home Assistant (jamais dans les fichiers ni les journaux).
