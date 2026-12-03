@@ -11,7 +11,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
-from .const import CYCLIC_FAULT, CYCLIC_OK, DOMAIN, STATES
+from .const import CYCLIC_FAULT, CYCLIC_OK, DOMAIN, STATE_INTRUSION, STATE_OFF, STATE_PARTIAL, STATE_TOTAL, STATES
 from .entity import GalaxyEntity
 
 
@@ -26,7 +26,12 @@ class GalaxyState(GalaxyEntity, SensorEntity):
     _attr_name = "Alarme"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = STATES
-    _attr_icon = "mdi:shield-home"
+    _ICONS = {
+        STATE_OFF: "mdi:shield-off-outline",
+        STATE_TOTAL: "mdi:shield-home-outline",
+        STATE_PARTIAL: "mdi:shield-moon-outline",
+        STATE_INTRUSION: "mdi:alarm-bell",
+    }
 
     def __init__(self, hub) -> None:
         super().__init__(hub)
@@ -35,6 +40,10 @@ class GalaxyState(GalaxyEntity, SensorEntity):
     @property
     def native_value(self) -> str | None:
         return self._hub.panel_state
+
+    @property
+    def icon(self) -> str:
+        return self._ICONS.get(self._hub.panel_state, "mdi:shield-alert-outline")
 
     @property
     def extra_state_attributes(self) -> dict:
@@ -47,7 +56,10 @@ class GalaxyCyclicTest(GalaxyEntity, SensorEntity):
     _attr_name = "Test cyclique"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = [CYCLIC_OK, CYCLIC_FAULT]
-    _attr_icon = "mdi:timer-check-outline"
+
+    @property
+    def icon(self) -> str:
+        return "mdi:timer-check-outline" if self._hub.connected else "mdi:timer-alert-outline"
 
     def __init__(self, hub) -> None:
         super().__init__(hub)
