@@ -23,7 +23,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             GalaxyButton(hub, "arret", "Arrêt", "mdi:shield-off", commander.ACTION_OFF),
             GalaxyButton(hub, "totale", "MES Totale", "mdi:shield-lock", commander.ACTION_TOTAL),
             GalaxyButton(hub, "partielle", "MES Partielle", "mdi:shield-half-full", commander.ACTION_PARTIAL),
-            GalaxyButton(hub, "forcee", "MES Forcée", "mdi:shield-alert", commander.ACTION_FORCE),
+            GalaxyButton(hub, "forcee", "MES Forcée", "mdi:shield-home-outline", commander.ACTION_FORCE),
         ]
     )
 
