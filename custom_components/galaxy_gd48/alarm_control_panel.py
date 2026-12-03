@@ -43,6 +43,15 @@ class GalaxyKeypad(GalaxyEntity, AlarmControlPanelEntity):
         return CodeFormat.NUMBER if self._hub.options.get(CONF_KEYPAD_CODE) else None
 
     @property
+    def icon(self) -> str:
+        return {
+            STATE_OFF: "mdi:shield-off-outline",
+            STATE_TOTAL: "mdi:shield-home-outline",
+            STATE_PARTIAL: "mdi:shield-moon-outline",
+            STATE_INTRUSION: "mdi:alarm-bell",
+        }.get(self._hub.panel_state, "mdi:shield-alert-outline")
+
+    @property
     def alarm_state(self) -> AlarmControlPanelState | None:
         return _MAP.get(self._hub.panel_state)
 

@@ -20,10 +20,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     hub = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
-            GalaxyButton(hub, "arret", "Arrêt", "mdi:shield-off", commander.ACTION_OFF),
-            GalaxyButton(hub, "totale", "MES Totale", "mdi:shield-lock", commander.ACTION_TOTAL),
-            GalaxyButton(hub, "partielle", "MES Partielle", "mdi:shield-half-full", commander.ACTION_PARTIAL),
-            GalaxyButton(hub, "forcee", "MES Forcée", "mdi:shield-home-outline", commander.ACTION_FORCE),
+            GalaxyButton(hub, "arret", "Arrêt", "mdi:shield-off-outline", commander.ACTION_OFF),
+            GalaxyButton(hub, "totale", "MES Totale", "mdi:shield-home-outline", commander.ACTION_TOTAL),
+            GalaxyButton(hub, "partielle", "MES Partielle", "mdi:shield-moon-outline", commander.ACTION_PARTIAL),
+            GalaxyButton(hub, "forcee", "MES Forcée", "mdi:shield-lock", commander.ACTION_FORCE),
         ]
     )
 
