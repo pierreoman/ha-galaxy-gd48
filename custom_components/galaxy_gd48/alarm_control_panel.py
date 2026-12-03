@@ -1,4 +1,4 @@
-"""Clavier à code (optionnel) : Arrêt protégé par un code. Désactivable depuis la fiche de l'entité."""
+"""Clavier (optionnel) : MES Forcée et Arrêt avec code. Désactivable depuis la fiche de l'entité."""
 from __future__ import annotations
 
 from homeassistant.components.alarm_control_panel import (
@@ -27,7 +27,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
 class GalaxyKeypad(GalaxyEntity, AlarmControlPanelEntity):
     _attr_name = "Clavier"
-    _attr_supported_features = AlarmControlPanelEntityFeature.ARM_AWAY | AlarmControlPanelEntityFeature.ARM_HOME
+    _attr_supported_features = AlarmControlPanelEntityFeature.ARM_AWAY
     _attr_code_arm_required = False
 
     def __init__(self, hub) -> None:
@@ -62,7 +62,5 @@ class GalaxyKeypad(GalaxyEntity, AlarmControlPanelEntity):
         await self._run(commander.ACTION_OFF, stop=True)
 
     async def async_alarm_arm_away(self, code: str | None = None) -> None:
-        await self._run(commander.ACTION_TOTAL)
-
-    async def async_alarm_arm_home(self, code: str | None = None) -> None:
-        await self._run(commander.ACTION_PARTIAL)
+        # « Armer » = MES Forcée (SA*5), sans code
+        await self._run(commander.ACTION_FORCE)
