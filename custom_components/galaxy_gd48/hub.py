@@ -25,7 +25,6 @@ class GalaxyHub:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
-        self.account_filter: str = (entry.data.get(CONF_ACCOUNT) or "").strip()
         self.server = GalaxySiaServer(
             port=entry.data[CONF_PORT],
             on_event=self._on_event,
@@ -40,6 +39,10 @@ class GalaxyHub:
         self.arm_state: str | None = None
         self.intrusion: bool = False
         self.intrusion_info: dict[str, Any] = {}
+
+    @property
+    def account_filter(self) -> str:
+        return str(self.options.get(CONF_ACCOUNT) or "").strip()
 
     @property
     def signal(self) -> str:

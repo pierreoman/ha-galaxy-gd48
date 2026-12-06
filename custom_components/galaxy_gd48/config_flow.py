@@ -49,6 +49,7 @@ class GalaxyOptionsFlow(OptionsFlow):
                 vol.Required(CONF_COMM_TIMEOUT, default=cur.get(CONF_COMM_TIMEOUT, DEFAULT_COMM_TIMEOUT_MIN)): vol.All(
                     int, vol.Range(min=5, max=1440)
                 ),
+                vol.Optional(CONF_ACCOUNT, default=cur.get(CONF_ACCOUNT, "")): str,
                 vol.Optional(CONF_MODULE_HOST, default=cur.get(CONF_MODULE_HOST, "")): str,
                 vol.Optional(CONF_KEYPAD_CODE, default=cur.get(CONF_KEYPAD_CODE, "")): str,
                 vol.Optional(CONF_CMD_CODE, default=cur.get(CONF_CMD_CODE, "")): str,
