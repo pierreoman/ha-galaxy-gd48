@@ -1,0 +1,12 @@
+{
+  "domain": "galaxy_gd48",
+  "name": "Honeywell Galaxy GD48 (SIA DC-03)",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/pierreoman/ha-galaxy-gd48",
+  "issue_tracker": "https://github.com/pierreoman/ha-galaxy-gd48/issues",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "1.0.9"
+}
