@@ -26,7 +26,7 @@
           "module_host": "Adresse IP du module Ethernet Galaxy",
           "cmd_code": "Code distant (utilisateur REMOTE de la centrale)",
           "keypad_code": "Code du clavier HA (vide = pas de code pour l'Arrêt)",
-          "account": "Code client SIA de la centrale (vide = accepter tous les codes)"
+          "account": "Code client SIA (compte reçu dans les événements ; vide = accepter tous)"
         }
       }
     }

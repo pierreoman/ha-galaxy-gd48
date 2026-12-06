@@ -18,10 +18,18 @@ COMMAND_PORT = 10005
 ACTION_OFF, ACTION_TOTAL, ACTION_PARTIAL, ACTION_RESET, ACTION_ABORT, ACTION_FORCE = 0, 1, 2, 3, 4, 5
 
 
+def _log_tx(block: bytes) -> None:
+    """Trace d'une trame envoyée ; le code du bloc de connexion (fc 0x3F) est masqué."""
+    fc = block[1] if len(block) > 1 else -1
+    shown = f"<{len(block) - 3} octets masqués>" if fc == FC_REMOTE_LOGIN else repr(block[2:-1])
+    _LOGGER.debug("Commande TX : en-tête=%02X fc=%02X données=%s", block[0], fc, shown)
+
+
 async def _read_block(reader: asyncio.StreamReader) -> tuple[int, bytes]:
     header = (await asyncio.wait_for(reader.readexactly(1), TIMEOUT))[0]
     body = await asyncio.wait_for(reader.readexactly((header & LENGTH_MASK) + 2), TIMEOUT)
     fc, data, parity = body[0], body[1:-1], body[-1]
+    _LOGGER.debug("Commande RX : en-tête=%02X fc=%02X données=%r (hex %s) parité=%02X", header, fc, data, data.hex(), parity)
     if parity != compute_parity(header, fc, data):
         _LOGGER.warning("Commande : parité invalide sur la réponse fc=%02X", fc)
     return fc, data
@@ -34,12 +42,17 @@ async def _exchange(host: str, code: str, command: str) -> tuple[bool, str]:
     except (OSError, asyncio.TimeoutError) as err:
         return False, f"connexion impossible vers {host}:{COMMAND_PORT} ({err or 'délai dépassé'})"
     try:
-        writer.write(build_block(FC_REMOTE_LOGIN, code.encode("ascii"), ack_request=True))
+        login = build_block(FC_REMOTE_LOGIN, code.encode("ascii"), ack_request=True)
+        _log_tx(login)
+        writer.write(login)
         await writer.drain()
         fc, _ = await _read_block(reader)
         if fc != FC_CONFIGURATION:
+            _LOGGER.debug("Commande : réponse au login fc=%02X (attendu %02X)", fc, FC_CONFIGURATION)
             return False, "code distant refusé par la centrale"
-        writer.write(build_block(FC_CONTROL, command.encode("ascii"), ack_request=True))
+        control = build_block(FC_CONTROL, command.encode("ascii"), ack_request=True)
+        _log_tx(control)
+        writer.write(control)
         await writer.drain()
         fc, data = await _read_block(reader)
         text = data.decode("ascii", errors="replace")
