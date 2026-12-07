@@ -21,8 +21,9 @@ ACTION_OFF, ACTION_TOTAL, ACTION_PARTIAL, ACTION_RESET, ACTION_ABORT, ACTION_FOR
 def _log_tx(block: bytes) -> None:
     """Trace d'une trame envoyée ; le code du bloc de connexion (fc 0x3F) est masqué."""
     fc = block[1] if len(block) > 1 else -1
-    shown = f"<{len(block) - 3} octets masqués>" if fc == FC_REMOTE_LOGIN else repr(block[2:-1])
-    _LOGGER.debug("Commande TX : en-tête=%02X fc=%02X données=%s", block[0], fc, shown)
+    # VERSION DE TEST 1.0.9 : le code est journalisé EN CLAIR pour vérification. À retirer ensuite.
+    _LOGGER.debug("Commande TX (EN CLAIR) : en-tête=%02X fc=%02X données=%r (hex %s) parité=%02X trame complète=%s",
+                  block[0], fc, block[2:-1], block[2:-1].hex(), block[-1], block.hex())
 
 
 async def _read_block(reader: asyncio.StreamReader) -> tuple[int, bytes]:
