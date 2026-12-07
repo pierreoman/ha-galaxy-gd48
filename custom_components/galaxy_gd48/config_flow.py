@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.config_entries import OptionsFlow
 
 from .const import (
-    CONF_ACCOUNT, CONF_ALT_ACK, CONF_CMD_CODE, CONF_COMM_TIMEOUT, CONF_KEYPAD_CODE, CONF_MODULE_HOST,
+    CONF_ACCOUNT, CONF_ALT_ACK, CONF_CLIENT_CODE, CONF_CMD_CODE, CONF_COMM_TIMEOUT, CONF_KEYPAD_CODE, CONF_MODULE_HOST,
     DEFAULT_COMM_TIMEOUT_MIN, DEFAULT_PORT, DOMAIN, CONF_PORT,
 )
 
@@ -38,7 +38,7 @@ class GalaxyConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class GalaxyOptionsFlow(OptionsFlow):
-    """Commandes (expérimental) et supervision. Le code n'est stocké que dans HA."""
+    """Supervision et commandes. Les codes ne sont stockés que dans Home Assistant."""
 
     async def async_step_init(self, user_input: dict | None = None) -> ConfigFlowResult:
         if user_input is not None:
@@ -49,7 +49,7 @@ class GalaxyOptionsFlow(OptionsFlow):
                 vol.Required(CONF_COMM_TIMEOUT, default=cur.get(CONF_COMM_TIMEOUT, DEFAULT_COMM_TIMEOUT_MIN)): vol.All(
                     int, vol.Range(min=5, max=1440)
                 ),
-                vol.Optional(CONF_ACCOUNT, default=cur.get(CONF_ACCOUNT, "")): str,
+                vol.Optional(CONF_CLIENT_CODE, default=cur.get(CONF_CLIENT_CODE, cur.get(CONF_ACCOUNT, ""))): str,
                 vol.Optional(CONF_MODULE_HOST, default=cur.get(CONF_MODULE_HOST, "")): str,
                 vol.Optional(CONF_KEYPAD_CODE, default=cur.get(CONF_KEYPAD_CODE, "")): str,
                 vol.Optional(CONF_CMD_CODE, default=cur.get(CONF_CMD_CODE, "")): str,

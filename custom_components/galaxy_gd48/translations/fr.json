@@ -20,13 +20,13 @@
     "step": {
       "init": {
         "title": "Supervision et commandes",
-        "description": "Le code distant n'est stocké que dans Home Assistant.",
+        "description": "Les codes ne sont stockés que dans Home Assistant. Code client vide = accepter tous les codes.",
         "data": {
           "cyclic_timeout_min": "Test cyclique : délai maximum sans message (minutes)",
           "module_host": "Adresse IP du module Ethernet Galaxy",
-          "cmd_code": "Code distant (utilisateur REMOTE de la centrale)",
+          "cmd_code": "Code Distant (Utilisateurs système)",
           "keypad_code": "Code du clavier HA (vide = pas de code pour l'Arrêt)",
-          "account": "Code client SIA (compte reçu dans les événements ; vide = accepter tous)"
+          "client_code": "Code Client (dans Module Ethernet/Transmission)"
         }
       }
     }

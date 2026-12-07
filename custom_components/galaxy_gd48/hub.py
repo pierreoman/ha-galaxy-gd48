@@ -11,7 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    ARMED_PARTIAL_CODES, ARMED_TOTAL_CODES, CONF_ACCOUNT, CONF_ALT_ACK, CONF_COMM_TIMEOUT, CONF_PORT,
+    ARMED_PARTIAL_CODES, ARMED_TOTAL_CODES, CONF_ACCOUNT, CONF_ALT_ACK, CONF_CLIENT_CODE, CONF_COMM_TIMEOUT, CONF_PORT,
     DEFAULT_COMM_TIMEOUT_MIN, STATE_INTRUSION, STATE_OFF, STATE_PARTIAL, STATE_TOTAL,
     DISARMED_CODES, DOMAIN, EVENT_GALAXY, EVENT_GALAXY_TEXT, FR_NAMES, INTRUSION_OFF, INTRUSION_ON,
 )
@@ -42,7 +42,8 @@ class GalaxyHub:
 
     @property
     def account_filter(self) -> str:
-        return str(self.options.get(CONF_ACCOUNT) or "").strip()
+        opts = self.options
+        return str(opts.get(CONF_CLIENT_CODE, opts.get(CONF_ACCOUNT)) or "").strip()
 
     @property
     def signal(self) -> str:

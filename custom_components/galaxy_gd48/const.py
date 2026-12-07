@@ -2,7 +2,8 @@
 DOMAIN = "galaxy_gd48"
 
 CONF_PORT = "port"
-CONF_ACCOUNT = "account"
+CONF_ACCOUNT = "account"  # ancienne clé (création initiale), conservée pour compatibilité
+CONF_CLIENT_CODE = "client_code"  # code client SIA, modifiable dans les options
 CONF_ALT_ACK = "alt_ack"
 
 DEFAULT_PORT = 10000
